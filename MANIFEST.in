@@ -23,3 +23,7 @@ include requirements-linux-py310-cu128.lock
 include environment.yml
 recursive-include LICENSES *.txt
 recursive-include tests *.py
+graft camera_ui
+prune camera_ui/react_app/node_modules
+prune camera_ui/react_app/dist
+prune camera_ui/exported_cameras

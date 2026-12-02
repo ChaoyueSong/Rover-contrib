@@ -2,7 +2,7 @@
 
 NVIDIA-authored Rover source is provided under [Apache License 2.0](LICENSE).
 Copied and adapted components retain their upstream copyrights and license terms.
-The five Apache-licensed components below use the complete text in
+The six Apache-licensed components below use the complete text in
 [LICENSES/Apache-2.0.txt](LICENSES/Apache-2.0.txt). CLIP and OpenCLIP use the
 MIT notices in [LICENSES/CLIP-MIT.txt](LICENSES/CLIP-MIT.txt) and
 [LICENSES/OpenCLIP-MIT.txt](LICENSES/OpenCLIP-MIT.txt).
@@ -47,6 +47,11 @@ The links below provide versioned upstream license and source references.
   Full license text: `LICENSES/Apache-2.0.txt`
   Upstream license: nv-tlabs/lyra@9fffc9ad (https://github.com/nv-tlabs/lyra/blob/9fffc9adc37004091ecf26ef03abfb3abdf4d59a/Lyra-2/LICENSE)
   Included use: NVIDIA geometry/depth-cleanup utilities in rover/geometry.py.
+
+- Vista4D
+  Full license text: `LICENSES/Apache-2.0.txt`
+  Upstream license: Eyeline-Labs/Vista4D@0aebdee6 (https://github.com/Eyeline-Labs/Vista4D/blob/0aebdee6384af74868c1ce392719bbe619a405ef/LICENSE)
+  Included use: Camera UI server and React frontend in camera_ui/.
 
 Copyright statements accompanying the shared Apache license:
 
@@ -139,6 +144,44 @@ and Lyra 2.0 geometry (https://github.com/nv-tlabs/lyra/blob/9fffc9adc37004091ec
 Rover changes include depth cleanup, numerical safeguards, and source/target
 coordinate conditioning.
 
+## Camera UI source mapping
+
+camera_ui/ adapts the Vista4D Camera UI
+(https://github.com/Eyeline-Labs/Vista4D/tree/0aebdee6384af74868c1ce392719bbe619a405ef/cam_ui).
+Vista4D's LICENSE does not name a copyright holder beyond the Apache-2.0 template.
+
+Copied from Vista4D without code changes:
+camera_ui/react_app/src/App.css, AppBackground.css, AppBackground.tsx, AppHeader.css,
+AppHeader.tsx, main.tsx and Timeline.css.
+
+Modified by NVIDIA for Rover:
+- camera_ui/server/main.py (from cam_ui/python_server/main.py): TAR/NPZ scene loading,
+  object-centric orbit controls and target-camera export; point-cloud edits,
+  static-background and DSE camera tools removed.
+- camera_ui/startup.sh: server location, environment-overridable ports, optional Pi3
+  cameras, prebuilt-frontend fallback, configurable startup timeout, and exit when a
+  server stops.
+- camera_ui/react_app/src/App.tsx: TAR/NPZ scene loading, object-orbit panel in place
+  of the edits panel, shared API helper, and reattaching to a loaded scene after a
+  page refresh.
+- camera_ui/react_app/src/Timeline.tsx: shared API helper; static-background and DSE
+  camera controls removed.
+- camera_ui/react_app/src/index.css: system fonts instead of the bundled Futura and
+  JetBrains Mono fonts.
+- camera_ui/react_app/vite.config.js: default ports, network binding and API proxy
+  target; tunnel host list and font serving removed.
+- camera_ui/react_app/src/vite-env.d.ts: FastAPI port constant.
+- camera_ui/react_app/index.html: page title.
+- camera_ui/react_app/package.json: package name. package-lock.json was regenerated
+  for the Rover package (npm lockfile v3).
+
+NVIDIA-authored Camera UI files: camera_ui/server/loader.py,
+camera_ui/react_app/src/api.ts and camera_ui/react_app/src/OrbitControls.{tsx,css}.
+
 ## Python dependencies
 
-Packages installed from `requirements.txt` retain their own licenses and notices.
+Packages installed from `requirements.txt` and the lock file retain their own licenses
+and notices. `imageio-ffmpeg` installs a prebuilt FFmpeg
+binary that is used to encode the MP4 outputs; FFmpeg carries its own license terms.
+The Camera UI frontend installs npm packages listed in
+camera_ui/react_app/package-lock.json; they retain their own licenses.

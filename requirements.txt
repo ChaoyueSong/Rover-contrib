@@ -25,4 +25,13 @@ protobuf==6.33.4
 ftfy==6.3.1
 tqdm==4.67.1
 regex==2026.1.15
+imageio==2.37.2
+imageio-ffmpeg==0.6.0
 huggingface-hub==1.8.0
+
+# Camera UI
+fastapi==0.121.3
+uvicorn==0.38.0
+pydantic==2.12.4
+viser==1.0.30
+scipy==1.13.1

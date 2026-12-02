@@ -1,65 +1,65 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
 
-"""Lossless output contracts without weights, CUDA, or video codecs."""
+"""MP4 output contracts without weights or CUDA (uses the imageio-ffmpeg binary)."""
 
 from pathlib import Path
 import tempfile
 import unittest
 
+import imageio.v2 as imageio
 import numpy as np
-from PIL import Image
 
-from rover.output import write_png_sequence
+from rover.output import write_mp4
 
 
 class OutputContractTest(unittest.TestCase):
-    def frames(self):
-        return np.arange(49 * 8 * 12 * 3, dtype=np.uint8).reshape(49, 8, 12, 3)
+    def frames(self, height=16, width=24):
+        # Flat per-frame colors keep H.264 error small enough for a tight tolerance.
+        levels = np.linspace(16, 235, 49).astype(np.uint8)
+        return np.broadcast_to(levels[:, None, None, None], (49, height, width, 3)).copy()
 
-    def test_exact_rgb_roundtrip_and_sequence_metadata(self):
+    def test_roundtrip_and_video_metadata(self):
         frames = self.frames()
         with tempfile.TemporaryDirectory() as directory:
-            path = Path(directory) / "gen"
-            metadata = write_png_sequence(path, frames, fps=8)
-            files = sorted(path.iterdir())
-            self.assertEqual([p.name for p in files], [f"{i:04d}.png" for i in range(49)])
+            path = Path(directory) / "gen.mp4"
+            metadata = write_mp4(path, frames, fps=8)
+            self.assertEqual(sorted(p.name for p in Path(directory).iterdir()), ["gen.mp4"])
             self.assertEqual(metadata, {
-                "format": "PNG", "frames": 49, "fps": 8, "size": [12, 8],
-                "directory": "gen", "pattern": "%04d.png",
+                "format": "MP4", "codec": "h264", "crf": 18, "pix_fmt": "yuv420p",
+                "frames": 49, "fps": 8, "size": [24, 16], "file": "gen.mp4",
             })
-            for index, file in enumerate(files):
-                with Image.open(file) as image:
-                    self.assertEqual(image.format, "PNG")
-                    np.testing.assert_array_equal(np.asarray(image), frames[index])
+            with imageio.get_reader(path) as reader:
+                decoded = np.stack([np.asarray(frame) for frame in reader])
+            self.assertEqual(decoded.shape, frames.shape)
+            self.assertLess(np.abs(decoded.astype(np.int16) - frames).mean(), 3.0)
 
-    def test_existing_frames_are_preserved(self):
+    def test_existing_video_is_preserved(self):
         with tempfile.TemporaryDirectory() as directory:
-            path = Path(directory)
-            original = path / "keep.txt"
-            original.write_text("preserve")
+            path = Path(directory) / "gen.mp4"
+            path.write_bytes(b"preserve")
             with self.assertRaises(FileExistsError):
-                write_png_sequence(path, self.frames(), fps=8)
-            self.assertEqual(original.read_text(), "preserve")
-            self.assertEqual(list(path.iterdir()), [original])
+                write_mp4(path, self.frames(), fps=8)
+            self.assertEqual(path.read_bytes(), b"preserve")
 
     def test_invalid_data_does_not_create_output(self):
         cases = [self.frames()[:48], self.frames().astype(np.float32),
-                 self.frames()[..., :1], self.frames()[:, :0]]
+                 self.frames()[..., :1], self.frames()[:, :0], self.frames(height=15)]
         with tempfile.TemporaryDirectory() as directory:
             for index, frames in enumerate(cases):
                 with self.subTest(case=index):
-                    path = Path(directory) / str(index)
+                    path = Path(directory) / f"{index}.mp4"
                     with self.assertRaises(ValueError):
-                        write_png_sequence(path, frames, fps=8)
-                    self.assertFalse(path.exists())
+                        write_mp4(path, frames, fps=8)
+                    self.assertEqual(list(Path(directory).iterdir()), [])
 
-    def test_invalid_fps_does_not_create_output(self):
+    def test_invalid_fps_or_suffix_does_not_create_output(self):
         with tempfile.TemporaryDirectory() as directory:
-            path = Path(directory) / "gen"
-            with self.assertRaises(ValueError):
-                write_png_sequence(path, self.frames(), fps=0)
-            self.assertFalse(path.exists())
+            for name, fps in (("gen.mp4", 0), ("gen.avi", 8)):
+                with self.subTest(name=name, fps=fps):
+                    with self.assertRaises(ValueError):
+                        write_mp4(Path(directory) / name, self.frames(), fps=fps)
+                    self.assertEqual(list(Path(directory).iterdir()), [])
 
 
 if __name__ == "__main__":

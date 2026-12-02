@@ -25,7 +25,7 @@ import numpy as np
 import torch
 
 from rover.inputs import pad_inputs, prepare_conditioning, read_tar_inputs, validate_inputs
-from rover.output import write_png_sequence
+from rover.output import write_mp4
 from rover.pipelines.rover import RoverPipeline
 
 
@@ -90,7 +90,7 @@ def main():
     report = {}
     for name, frames in {"input": source, "warp": warp, "gen": generated,
                          "comparison": np.concatenate([source, warp, generated], axis=1)}.items():
-        report[name] = write_png_sequence(args.output / name, frames, args.fps)
+        report[name] = write_mp4(args.output / f"{name}.mp4", frames, args.fps)
     if report["comparison"]["size"] != [w, h * 3]:
         raise RuntimeError("Comparison must contain vertically stacked input / warp / gen")
     settings = {k: str(v) if isinstance(v, Path) else v for k, v in vars(args).items()}
@@ -100,12 +100,12 @@ def main():
         "torch": torch.__version__, "cuda": torch.version.cuda, "gpu": torch.cuda.get_device_name(),
         "checkpoint_report": pipe.checkpoint_report, "generation_seconds": elapsed,
         "frame_count": 49, "input_frame_count": input_frame_count,
-        "source_indices": [min(i, input_frame_count - 1) for i in range(49)], "frame_sequences": report,
+        "source_indices": [min(i, input_frame_count - 1) for i in range(49)], "videos": report,
         "generated_rgb_sha256": hashlib.sha256(generated.tobytes()).hexdigest(),
         "comparison_order": ["input", "warp", "gen"],
     }
     (args.output / "manifest.json").write_text(json.dumps(manifest, indent=2))
-    print(f"Saved 49-frame PNG sequences to {args.output}; playback FPS: {args.fps}")
+    print(f"Saved input/warp/gen/comparison MP4s (49 frames, {args.fps} FPS) to {args.output}")
 
 
 if __name__ == "__main__":

@@ -88,6 +88,11 @@ By making a contribution to this project, I certify that:
 4. **Make your changes**: Implement your changes following the project's coding standards.
 
 5. **Test your changes**: Ensure your changes work as expected and don't break existing functionality.
+   The unit tests run on CPU without model weights and cover input preparation,
+   denoiser shapes, camera and checkpoint interfaces, and MP4 output:
+   ```bash
+   python -m unittest discover -s tests -v
+   ```
 
 6. **Commit with sign-off**: Commit your changes with the DCO sign-off:
    ```bash

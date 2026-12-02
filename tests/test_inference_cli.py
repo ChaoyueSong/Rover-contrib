@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
 
-"""CLI plumbing with real CPU input preparation and lossless PNG output.
+"""CLI plumbing with real CPU input preparation and MP4 output.
 
 Only the GPU hardware boundary and pretrained generation are substituted. This
 test does not establish pretrained model or NVIDIA GPU inference correctness.
@@ -15,8 +15,8 @@ import tempfile
 import unittest
 from unittest.mock import Mock, patch
 
+import imageio.v2 as imageio
 import numpy as np
-from PIL import Image
 
 import infer
 from rover.inputs import prepare_conditioning
@@ -87,18 +87,21 @@ class InferenceCLIContractTest(unittest.TestCase):
                      .permute(0, 2, 3, 1).numpy() + 1) * 127.5).clip(0, 255).astype(np.uint8)
             expected = {"input": rgb[indices], "warp": warp, "gen": generated,
                         "comparison": np.concatenate([rgb[indices], warp, generated], axis=1)}
-            self.assertEqual(set(manifest["frame_sequences"]), set(expected))
+            self.assertEqual(set(manifest["videos"]), set(expected))
+            self.assertEqual(sorted(path.name for path in output_path.iterdir()),
+                             sorted([f"{name}.mp4" for name in expected] + ["manifest.json"]))
             for name, frames in expected.items():
-                with self.subTest(sequence=name):
-                    paths = sorted((output_path / name).iterdir())
-                    self.assertEqual([path.name for path in paths],
-                                     [f"{index:04d}.png" for index in range(49)])
-                    metadata = manifest["frame_sequences"][name]
+                with self.subTest(video=name):
+                    metadata = manifest["videos"][name]
                     self.assertEqual((metadata["frames"], metadata["fps"]), (49, 12))
                     self.assertEqual(metadata["size"], [frames.shape[2], frames.shape[1]])
-                    for index, path in enumerate(paths):
-                        with Image.open(path) as image:
-                            np.testing.assert_array_equal(np.asarray(image), frames[index])
+                    with imageio.get_reader(output_path / f"{name}.mp4") as reader:
+                        decoded = np.stack([np.asarray(frame) for frame in reader])
+                    self.assertEqual(decoded.shape, frames.shape)
+            # Input frames are flat per-frame colors, so lossy H.264 must stay close.
+            with imageio.get_reader(output_path / "input.mp4") as reader:
+                decoded_input = np.stack([np.asarray(frame) for frame in reader])
+            self.assertLess(np.abs(decoded_input.astype(np.int16) - rgb[indices]).mean(), 3.0)
 
 
 if __name__ == "__main__":

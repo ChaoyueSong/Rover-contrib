@@ -24,3 +24,5 @@ logs/
 /checkpoint.json
 /REPRODUCTION.md
 node_modules/
+camera_ui/exported_cameras/
+camera_ui/react_app/dist/

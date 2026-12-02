@@ -1,0 +1,120 @@
+/* Object-centric orbit panel — floating card, bottom-left, dark theme to match the app. */
+.orbit-panel {
+  position: fixed;
+  left: 16px;
+  bottom: 16px;
+  width: 290px;
+  background: rgba(20, 22, 28, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 10px;
+  color: #e8eaed;
+  font-size: 12px;
+  z-index: 50;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(6px);
+  user-select: none;
+}
+
+.orbit-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px;
+  cursor: pointer;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.orbit-panel.collapsed .orbit-header {
+  border-bottom: none;
+}
+
+.orbit-title {
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.orbit-toggle {
+  opacity: 0.7;
+}
+
+.orbit-body {
+  padding: 10px 12px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 65vh;
+  overflow-y: auto;
+}
+
+.orbit-modes { display: flex; gap: 6px; }
+.orbit-modes [aria-pressed='true'] { background: #2f6fed; border-color: #2f6fed; }
+.free-camera-help { font-size: 11px; line-height: 1.5; }
+.free-camera-help p { margin: 4px 0 10px; }
+
+.orbit-row {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.orbit-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  opacity: 0.85;
+}
+
+.orbit-val {
+  font-variant-numeric: tabular-nums;
+  opacity: 0.7;
+}
+
+.orbit-row input[type='range'] {
+  width: 100%;
+  accent-color: #4c9aff;
+  cursor: pointer;
+}
+
+.orbit-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.orbit-btn {
+  flex: 1 1 auto;
+  padding: 6px 8px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 6px;
+  color: #e8eaed;
+  font-size: 11px;
+  cursor: pointer;
+  transition: background 0.12s ease;
+}
+
+.orbit-btn:hover {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.orbit-btn.primary {
+  background: #2f6fed;
+  border-color: #2f6fed;
+  flex-basis: 100%;
+}
+
+.orbit-btn.primary:hover {
+  background: #4c84f5;
+}
+
+.orbit-msg {
+  font-size: 11px;
+  color: #8fd19e;
+}
+
+.orbit-hint {
+  font-size: 10.5px;
+  line-height: 1.4;
+  opacity: 0.6;
+}
